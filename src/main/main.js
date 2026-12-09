@@ -862,7 +862,9 @@ if (process.argv.includes('--selftest')) {
     createTray();
     let s = store.getSettings();
     // Auto-stop became the default (13 Nov): switch it on once for existing users.
-    if (!s.autoStopDefaulted) s = store.saveSettings({ autoStop: true, autoStopSeconds: 3, autoStopDefaulted: true });
+    if (!s.autoStopDefaulted) s = store.saveSettings({ autoStop: true, autoStopSeconds: 8, autoStopDefaulted: true });
+    // 3 s cut people off while they paused to think (9 Dec): 8 s, once.
+    if (!s.autoStopLonger) s = store.saveSettings({ autoStopSeconds: Math.max(8, Number(s.autoStopSeconds) || 8), autoStopLonger: true });
     const r = registerShortcut(s.shortcut);
     log(`started ${app.getVersion()} on ${process.platform} ${require('os').release()}: shortcut ${s.shortcut} ${r.ok ? 'ready' : 'NOT registered: ' + r.message}, mic ${IS_MAC ? systemPreferences.getMediaAccessStatus('microphone') : 'n/a'}`);
     // The system asks for the microphone and Accessibility once, on the very

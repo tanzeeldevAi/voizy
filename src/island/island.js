@@ -202,7 +202,7 @@ async function listen(opts) {
     interim();
     // Auto-stop: once the user has really spoken (not a click), a pause this
     // long after the last loud sound ends the dictation.
-    if (seg.run > 0) rec.lastLoud = performance.now();
+    if (seg.run > 0 || seg.voiced) rec.lastLoud = performance.now();
     if (seg.speechMs >= 300) rec.heard = true;
     if (rec.autoStop && rec.heard && performance.now() - rec.lastLoud >= rec.autoStop * 1000) {
       rec.autoStop = 0;

@@ -44,10 +44,14 @@
   Segmenter.prototype.push = function (frame) {
     const ms = (frame.length / this.rate) * 1000;
     const level = Segmenter.rms(frame);
+    this.level = level;
     // Loud enough to be speech: above the room noise, and not far below the
     // user's own speaking level (the mic's auto volume lifts quiet gaps).
     // Low on purpose: a soft voice must still count as speech.
     const loud = level > Math.max(0.006, this.floor * 2.5, this.voice * 0.15);
+    // Softer still: any voice above the room noise. Used only to tell that
+    // the user is still talking (so the auto-stop waits), never to cut pieces.
+    this.voiced = level > Math.max(0.004, this.floor * 1.8);
 
     if (loud) {
       this.run++;

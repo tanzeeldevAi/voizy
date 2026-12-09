@@ -18,7 +18,7 @@ const DEFAULTS = {
   mode: 'auto',                // 'auto' = type what was spoken (Urdu as Roman Urdu); 'english' = translate to English
   polish: true,                // remove fillers, fix punctuation
   autoStop: true,              // stop listening by itself after a pause
-  autoStopSeconds: 3,          // long enough for a thinking pause, short enough to feel finished
+  autoStopSeconds: 8,          // only a real end: thinking pauses of a few seconds keep it going
   sounds: true,
   showIsland: true,            // off: no island while dictating, only the start and stop sounds
   micDeviceId: '',

@@ -103,3 +103,13 @@ test('a lone short word waits for what follows, unless the user really stops', (
   feed(seg, 400, true); feed(seg, 1300, false);
   assert.strictEqual(out.length, 2, 'a real stop sends even a short word');
 });
+
+test('soft voice above the room noise counts as still talking (auto-stop waits)', () => {
+  const seg = new Segmenter({ sampleRate: 16000, onSegment: () => {} });
+  const frame = (amp) => { const f = new Float32Array(1024); for (let i = 0; i < f.length; i++) f[i] = amp * Math.sin(i / 6); return f; };
+  for (let i = 0; i < 30; i++) seg.push(frame(0.004));         // the room: learns its noise
+  assert.strictEqual(seg.voiced, false, 'room noise alone is not talking');
+  for (let i = 0; i < 10; i++) seg.push(frame(0.2));           // normal speech
+  seg.push(frame(0.012));                                       // soft trailing words
+  assert.strictEqual(seg.voiced, true);
+});

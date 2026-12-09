@@ -1,7 +1,7 @@
 {
   "name": "voizy",
   "productName": "Voizy",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Voice typing for Mac and Windows: press a key, speak English or Urdu, and clean text is typed wherever your cursor is. Runs on macOS 11+ and Windows 10/11.",
   "main": "src/main/main.js",
