@@ -1,0 +1,36 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; media-src 'self' blob:;" />
+<link rel="stylesheet" href="island.css" />
+</head>
+<body>
+  <div id="pill" class="hidden" data-state="idle">
+    <div class="lead">
+      <div id="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div id="spin" aria-hidden="true"><i></i><i></i><i></i></div>
+      <svg id="ok" class="mark" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.4l3 3 5.8-6.6"/></svg>
+      <svg id="bad" class="mark" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M10 5.2v5.6M10 14.4v.2"/></svg>
+    </div>
+    <div class="label">
+      <span id="title">Listening</span>
+      <span id="sub"></span>
+    </div>
+    <div class="actions">
+      <button id="mode" class="chip" title="Switch: type as spoken, or translate to English">As spoken</button>
+      <button id="cancel" class="round" title="Cancel (Esc)" aria-label="Cancel">
+        <svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+      </button>
+      <button id="done" class="round primary" title="Done, type it" aria-label="Done">
+        <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>
+      </button>
+      <button id="dash" class="round" title="Dashboard" aria-label="Open dashboard">
+        <svg viewBox="0 0 16 16"><path d="M3 13V8M8 13V3M13 13V6"/></svg>
+      </button>
+    </div>
+  </div>
+<script src="segmenter.js"></script>
+<script src="island.js"></script>
+</body>
+</html>

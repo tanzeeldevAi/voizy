@@ -1,0 +1,34 @@
+name: tests
+
+# Every push: unit tests, then the real app's self-test (native typing,
+# encryption, settings, island audio, dashboard, shortcut, tray) on each
+# Windows and macOS the app supports.
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025, macos-15-intel, macos-15, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install
+        run: npm ci --no-audit --no-fund
+      - name: Unit tests
+        run: npm test
+      - name: Self-test of the real app
+        shell: bash
+        run: |
+          npx electron . --selftest || code=$?
+          echo "----- report -----"
+          cat selftest-report.json || echo "no report written"
+          exit ${code:-0}

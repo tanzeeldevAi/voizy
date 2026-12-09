@@ -1,0 +1,179 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:;" />
+<title>Voizy</title>
+<link rel="stylesheet" href="dashboard.css" />
+</head>
+<body>
+<div class="drag"></div>
+<aside>
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div><b>Voizy</b><small>Voice typing</small></div>
+  </div>
+  <nav>
+    <button data-page="home" class="on">
+      <svg viewBox="0 0 20 20"><path d="M3 9.5L10 4l7 5.5V16a1 1 0 0 1-1 1h-3.5v-4.5h-5V17H4a1 1 0 0 1-1-1z"/></svg>Home
+    </button>
+    <button data-page="history">
+      <svg viewBox="0 0 20 20"><path d="M10 4.5a5.5 5.5 0 1 1-5.2 3.7M10 7v3.2l2.2 1.4M3.4 4.4v3.4h3.4"/></svg>History
+    </button>
+    <button data-page="settings">
+      <svg viewBox="0 0 20 20"><path d="M4 6h7M15 6h1M4 14h1M9 14h7"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="14" r="2"/></svg>Settings
+    </button>
+  </nav>
+  <div class="side-foot">
+    <div class="hint">Talk anywhere<br><kbd id="sideKey">Ctrl Alt Space</kbd></div>
+    <a class="credit" href="https://github.com/tanzeeldevAi" target="_blank">Made by Tanzeel · github.com/tanzeeldevAi</a>
+  </div>
+</aside>
+
+<main>
+  <!-- HOME -->
+  <section id="home" class="page on">
+    <header>
+      <h1 id="greet">Today</h1>
+      <button id="tryBtn" class="btn primary"><svg viewBox="0 0 20 20"><rect x="7.5" y="3" width="5" height="9" rx="2.5"/><path d="M5 9.5a5 5 0 0 0 10 0M10 14.5V17"/></svg>Try it now</button>
+    </header>
+
+    <div id="setup" class="card setup" hidden>
+      <h2>Finish setting up</h2>
+      <ol id="setupList"></ol>
+    </div>
+
+    <div class="stats">
+      <div class="stat big"><span class="k">Words today</span><span class="v" id="sToday">0</span><span class="s" id="sTodayCount">No dictations yet</span></div>
+      <div class="stat big"><span class="k" id="monthLabel">This month</span><span class="v" id="sMonth">0</span><span class="s" id="sAll">0 words all time</span></div>
+      <div class="stat"><span class="k">Time saved</span><span class="v sm" id="sSaved">0 min</span><span class="s">vs typing at 40 wpm</span></div>
+      <div class="stat"><span class="k">Speaking speed</span><span class="v sm" id="sWpm">–</span><span class="s">words per minute</span></div>
+      <div class="stat"><span class="k">Streak</span><span class="v sm" id="sStreak">0 days</span><span class="s">in a row</span></div>
+    </div>
+
+    <div class="row2">
+      <div class="card chart-card">
+        <div class="card-head"><h2>Last 14 days</h2><span class="muted" id="chartTotal"></span></div>
+        <div id="chart" role="img" aria-label="Words per day for the last 14 days"></div>
+      </div>
+      <div class="card translate">
+        <div class="t-top">
+          <div>
+            <h2>Urdu bolo, English likho</h2>
+            <p class="muted">On: speak Urdu, get English. Off: Voizy types what you say, Urdu as Roman Urdu.</p>
+          </div>
+          <label class="switch big"><input type="checkbox" id="modeHome" /><span></span></label>
+        </div>
+        <div class="example">
+          <div><span class="tag">You say</span>“kal subah das baje meeting rakh lo”</div>
+          <div><span class="tag" id="exTag">Voizy types</span><b id="exOut">Kal subah meeting rakh lo, das baje.</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="history" class="page">
+    <header>
+      <h1>History</h1>
+      <button id="clearHist" class="btn ghost">Clear history</button>
+    </header>
+    <p class="muted lead">Your last dictations, kept only on this computer. Click one to copy it.</p>
+    <ul id="histList" class="hist"></ul>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="settings" class="page">
+    <header><h1>Settings</h1><span id="saved" class="saved">Saved</span></header>
+
+    <div class="card group">
+      <h2>Groq key</h2>
+      <p class="muted">Voizy uses Groq's free speech model (Whisper large v3). Make a free account at
+        <a href="https://console.groq.com/keys" target="_blank">console.groq.com/keys</a>, create a key and paste it here. It stays on this computer.</p>
+      <div class="key-row">
+        <input id="key" type="password" placeholder="gsk_…" autocomplete="off" spellcheck="false" />
+        <button id="keyShow" class="btn ghost sm">Show</button>
+        <button id="keySave" class="btn primary sm">Save &amp; test</button>
+      </div>
+      <div id="keyMsg" class="msg"></div>
+    </div>
+
+    <div class="card group">
+      <h2>Gemini key <span class="muted h2-note">(optional, best Urdu)</span></h2>
+      <p class="muted">With a free Google key Voizy hears Urdu and mixed speech most accurately and writes it straight in Roman Urdu.
+        Get one at <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a>. Groq stays as the backup.</p>
+      <div class="key-row">
+        <input id="gkey" type="password" placeholder="AIza…" autocomplete="off" spellcheck="false" />
+        <button id="gkeyShow" class="btn ghost sm">Show</button>
+        <button id="gkeySave" class="btn primary sm">Save &amp; test</button>
+      </div>
+      <div id="gkeyMsg" class="msg"></div>
+    </div>
+
+    <div class="card group">
+      <h2>Talking</h2>
+      <div class="set">
+        <div><b>Shortcut</b><span class="muted">Press once to start, again to finish. Esc cancels.</span></div>
+        <button id="shortcut" class="keycap">Ctrl Alt Space</button>
+      </div>
+      <div id="shortcutMsg" class="msg"></div>
+      <div class="set">
+        <div><b>Urdu bolo, English likho</b><span class="muted">Translate what you say into English</span></div>
+        <label class="switch"><input type="checkbox" id="modeSet" /><span></span></label>
+      </div>
+      <div class="set">
+        <div><b>Clean up</b><span class="muted">Remove um, aaa and repeats, fix punctuation</span></div>
+        <label class="switch"><input type="checkbox" id="polish" /><span></span></label>
+      </div>
+      <div class="set">
+        <div><b>Stop by itself</b><span class="muted">Finish after a pause of <select id="autoStopSeconds"><option value="2">2 s</option><option value="3">3 s</option><option value="4">4 s</option><option value="5">5 s</option></select></span></div>
+        <label class="switch"><input type="checkbox" id="autoStop" /><span></span></label>
+      </div>
+      <div class="set">
+        <div><b>Microphone</b><span class="muted">Which mic to listen to</span></div>
+        <select id="mic"><option value="">System default</option></select>
+      </div>
+      <div class="set">
+        <div><b>Show the island</b><span class="muted">Off: no island while you talk, only a sound when listening starts and stops</span></div>
+        <label class="switch"><input type="checkbox" id="showIsland" /><span></span></label>
+      </div>
+      <div class="set">
+        <div><b>Sounds</b><span class="muted">A soft tick when listening starts and stops</span></div>
+        <label class="switch"><input type="checkbox" id="sounds" /><span></span></label>
+      </div>
+    </div>
+
+    <div class="card group">
+      <h2>Words to spell right</h2>
+      <p class="muted">Names, brands and jargon, separated by commas. Voizy listens for these.</p>
+      <textarea id="vocab" rows="2" placeholder="Names, brands and places you say often"></textarea>
+    </div>
+
+    <div class="card group" id="permCard">
+      <h2>Permissions</h2>
+      <div class="set">
+        <div><b>Microphone</b><span class="muted">So Voizy can hear you</span></div>
+        <span id="permMic" class="perm"></span>
+      </div>
+      <div class="set">
+        <div><b>Accessibility</b><span class="muted">So Voizy can type into other apps</span></div>
+        <span id="permAx" class="perm"></span>
+      </div>
+    </div>
+
+    <div class="card group">
+      <h2>General</h2>
+      <div class="set">
+        <div><b>Open at login</b><span class="muted">Start Voizy when the computer starts</span></div>
+        <label class="switch"><input type="checkbox" id="openAtLogin" /><span></span></label>
+      </div>
+      <div class="set">
+        <div><b>Keep history</b><span class="muted">Remember your last 200 dictations on this computer</span></div>
+        <label class="switch"><input type="checkbox" id="keepHistory" /><span></span></label>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="dashboard.js"></script>
+</body>
+</html>

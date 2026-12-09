@@ -1,0 +1,116 @@
+name: release
+
+# A version tag (v1.0.0) builds the app for Mac (Apple chip and Intel) and
+# Windows, self-tests each built app, publishes them as a GitHub release, then
+# installs them with the one-line commands from the README and tests again.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: build ${{ matrix.target }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { os: macos-latest, platform: darwin, arch: arm64, target: mac-arm64 }
+          - { os: macos-15-intel, platform: darwin, arch: x64, target: mac-x64 }
+          - { os: windows-latest, platform: win32, arch: x64, target: windows-x64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - name: Build
+        run: node tools/package.js ${{ matrix.platform }} ${{ matrix.arch }}
+      - name: Self-test of the built Mac app
+        if: matrix.platform == 'darwin'
+        run: |
+          "dist/Voizy-darwin-${{ matrix.arch }}/Voizy.app/Contents/MacOS/Voizy" --selftest || code=$?
+          cat selftest-report.json || echo "no report written"
+          exit ${code:-0}
+      - name: Self-test of the built Windows app
+        if: matrix.platform == 'win32'
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\Voizy\Voizy.exe" -ArgumentList '--selftest' -WorkingDirectory $PWD -Wait -PassThru
+          Get-Content selftest-report.json
+          if ($p.ExitCode -ne 0) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: dist/Voizy-*.zip
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -la out
+          notes="Install with one line. Mac (Terminal): curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/main/install.sh | bash  ·  Windows (PowerShell): irm https://raw.githubusercontent.com/${{ github.repository }}/main/install.ps1 | iex"
+          if gh release view "$TAG" -R "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/*.zip --clobber -R "${{ github.repository }}"
+          else
+            gh release create "$TAG" out/*.zip --title "Voizy $TAG" --notes "$notes" --latest -R "${{ github.repository }}"
+          fi
+
+  install-test:
+    name: install ${{ matrix.os }} (${{ matrix.shell }})
+    needs: publish
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, shell: terminal }
+          - { os: macos-15-intel, shell: terminal }
+          - { os: windows-latest, shell: powershell }
+          - { os: windows-latest, shell: cmd }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - name: Install with the Mac one-liner
+        if: matrix.shell == 'terminal'
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/install.sh" | bash
+          sleep 5; pkill -x Voizy || true; sleep 2
+          app=/Applications/Voizy.app; [ -d "$app" ] || app="$HOME/Applications/Voizy.app"
+          "$app/Contents/MacOS/Voizy" --selftest || code=$?
+          cat selftest-report.json || echo "no report written"
+          exit ${code:-0}
+      - name: Install with the PowerShell one-liner
+        if: matrix.shell == 'powershell'
+        shell: powershell
+        run: |
+          irm "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/install.ps1" | iex
+      - name: Install with the Command Prompt one-liner
+        if: matrix.shell == 'cmd'
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/install.ps1 | iex"
+      - name: Self-test of the installed Windows app
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          Start-Sleep 5; Get-Process Voizy -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\Voizy\Voizy.exe'
+          if (-not (Test-Path $exe)) { Write-Error 'Voizy.exe was not installed'; exit 1 }
+          if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('Programs')) 'Voizy.lnk'))) { Write-Error 'no Start menu entry'; exit 1 }
+          $p = Start-Process -FilePath $exe -ArgumentList '--selftest' -WorkingDirectory $PWD -Wait -PassThru
+          Get-Content selftest-report.json
+          if ($p.ExitCode -ne 0) { exit 1 }

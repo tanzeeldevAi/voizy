@@ -1,0 +1,30 @@
+{
+  "name": "voizy",
+  "productName": "Voizy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Voice typing for Mac and Windows: press a key, speak English or Urdu, and clean text is typed wherever your cursor is. Runs on macOS 11+ and Windows 10/11.",
+  "main": "src/main/main.js",
+  "license": "MIT",
+  "author": "Tanzeel (https://github.com/tanzeeldevAi)",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/typist.test.js test/gemini.test.js test/budget.test.js test/live.test.js test/segmenter.test.js test/stats.test.js test/polish.test.js test/groq.test.js test/store.test.js test/typer.test.js",
+    "shots": "electron tools/shots.js docs/images",
+    "selftest": "electron . --selftest"
+  },
+  "dependencies": {
+    "koffi": "^3.1.6"
+  },
+  "devDependencies": {
+    "@electron/packager": "^18.4.4",
+    "electron": "^34.5.8"
+  },
+  "allowScripts": {
+    "electron": true,
+    "koffi": true
+  }
+}

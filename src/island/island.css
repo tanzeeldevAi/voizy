@@ -1,0 +1,100 @@
+/* The island: one black pill that changes shape with what it is doing. Every
+   state is a size and a few visible parts; the morph between sizes is the
+   only motion, and it answers something the user did. */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: transparent; overflow: hidden; height: 100%; }
+body {
+  font: 500 13px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color: #f5f5f7; -webkit-font-smoothing: antialiased; user-select: none;
+  display: flex; justify-content: center; padding-top: 6px;
+}
+
+#pill {
+  --w: 132px; --h: 34px;
+  width: var(--w); height: var(--h);
+  background: #000;
+  border-radius: 999px;
+  box-shadow: 0 0 0 0.5px rgba(255,255,255,.10), 0 10px 30px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.35);
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 6px 0 12px;
+  overflow: hidden;
+  transform-origin: 50% 0;
+  transition:
+    width .46s cubic-bezier(.22,1.25,.36,1),
+    height .46s cubic-bezier(.22,1.25,.36,1),
+    transform .38s cubic-bezier(.22,1.25,.36,1),
+    opacity .22s ease;
+}
+#pill.hidden { transform: translateY(-14px) scale(.72); opacity: 0; }
+#pill.ghost { visibility: hidden; }            /* island switched off: sounds only */
+
+#pill[data-state="listening"] { --w: 340px; --h: 44px; }
+#pill[data-state="writing"]   { --w: 160px; --h: 36px; }
+#pill[data-state="done"]      { --w: 190px; --h: 36px; }
+#pill[data-state="cancelled"] { --w: 140px; --h: 34px; }
+#pill[data-state="error"]     { --w: 340px; --h: 42px; }
+#pill[data-state="error"].wide { --w: 380px; }
+
+.lead { flex: 0 0 auto; display: grid; place-items: center; width: 34px; height: 22px; }
+.lead > * { grid-area: 1 / 1; }
+
+/* The wave: seven bars driven by the real microphone level, not a loop. */
+#wave { display: none; align-items: center; gap: 2px; height: 20px; }
+#wave i { width: 2.5px; height: 4px; border-radius: 2px; background: #fff; transition: height .07s linear; }
+[data-state="listening"] #wave { display: flex; }
+
+#spin { display: none; gap: 4px; }
+#spin i { width: 5px; height: 5px; border-radius: 50%; background: #fff; animation: dot 1s infinite ease-in-out; }
+#spin i:nth-child(2) { animation-delay: .15s; }
+#spin i:nth-child(3) { animation-delay: .3s; }
+[data-state="writing"] #spin { display: flex; }
+@keyframes dot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+
+.mark { display: none; width: 20px; height: 20px; }
+.mark path { fill: none; stroke: #000; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#ok circle { fill: #30d158; }
+#bad circle { fill: #ff453a; }
+#bad path { stroke: #fff; }
+[data-state="done"] #ok, [data-state="error"] #bad { display: block; }
+
+.label { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; white-space: nowrap; opacity: 0; transition: opacity .18s ease .14s; }
+#pill:not([data-state="idle"]) .label { opacity: 1; }
+#title { font-size: 13px; font-weight: 600; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; }
+#sub { font-size: 10.5px; color: rgba(245,245,247,.55); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
+#sub:empty { display: none; }
+
+.actions { flex: 0 0 auto; display: none; align-items: center; gap: 5px; }
+[data-state="listening"] .actions { display: flex; }
+[data-state="error"] .actions { display: flex; }
+[data-state="error"] .actions > :not(#dash) { display: none; }
+[data-state="error"]:not(.wide) #dash { display: none; }
+
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; -webkit-app-region: no-drag; }
+button:focus-visible { outline: 2px solid #0a84ff; outline-offset: 2px; }
+
+.chip {
+  height: 26px; padding: 0 9px; border-radius: 999px;
+  background: rgba(255,255,255,.12); font-size: 11.5px; font-weight: 600; white-space: nowrap;
+  transition: background .15s ease;
+}
+.chip:hover { background: rgba(255,255,255,.2); }
+.chip.english { background: #0a84ff; }
+
+.round {
+  width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: rgba(255,255,255,.12);
+  transition: background .15s ease, transform .12s ease;
+}
+.round:hover { background: rgba(255,255,255,.22); }
+.round:active { transform: scale(.92); }
+.round svg { width: 13px; height: 13px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.round.primary { background: #fff; }
+.round.primary svg { stroke: #000; }
+.round.primary:hover { background: #e9e9ee; }
+
+@media (prefers-reduced-motion: reduce) {
+  #pill, #wave i, .label { transition: none; }
+  #spin i { animation: none; opacity: .8; }
+}
