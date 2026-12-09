@@ -10,7 +10,7 @@
  */
 
 const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, screen, clipboard,
-  nativeImage, shell, systemPreferences, safeStorage, session } = require('electron');
+  nativeImage, shell, systemPreferences, safeStorage, session, powerMonitor } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -30,6 +30,9 @@ const ISLAND_H = 150;
 const MAX_SECONDS = 900;           // live typing sends phrases as it goes, so long dictations are fine
 
 let island = null;
+let islandLoaded = false;        // its page has loaded; messages sent before wait in islandQueue
+let islandQueue = [];
+let islandBorn = 0;
 let dashboard = null;
 let tray = null;
 let state = 'idle';            // idle | listening | writing
@@ -53,7 +56,9 @@ function islandBounds() {
 }
 
 function createIsland() {
-  island = new BrowserWindow({
+  islandLoaded = false;
+  islandBorn = Date.now();
+  const win = island = new BrowserWindow({
     ...islandBounds(),
     show: false,
     frame: false,
@@ -79,9 +84,16 @@ function createIsland() {
   if (IS_MAC) macwin.keepVisible(island);
   // If the island's page ever dies, a fresh one replaces it.
   island.webContents.on('render-process-gone', (_e, d) => {
+    if (win !== island) return;                  // an old island being replaced
     log(`island page gone (${d && d.reason}); recreating`);
-    try { island.destroy(); } catch { /* already gone */ }
+    try { win.destroy(); } catch { /* already gone */ }
     createIsland();
+  });
+  island.webContents.once('did-finish-load', () => {
+    if (win !== island) return;
+    islandLoaded = true;
+    const q = islandQueue; islandQueue = [];
+    for (const [channel, payload] of q) win.webContents.send(channel, payload);
   });
   // Clicks in the transparent area around the pill go to whatever is below.
   island.setIgnoreMouseEvents(true, { forward: true });
@@ -145,7 +157,24 @@ function createDashboard() {
 }
 
 function toIsland(channel, payload) {
-  if (island && !island.isDestroyed()) island.webContents.send(channel, payload);
+  if (!island || island.isDestroyed()) return;
+  if (!islandLoaded) islandQueue.push([channel, payload]);    // a fresh island still loading
+  else island.webContents.send(channel, payload);
+}
+
+// A window kept hidden for hours (sleep, lock, Spaces and full-screen apps
+// coming and going) can stop showing on screen while macOS still reports it
+// visible: the sound plays, no island. So while nothing is happening the island
+// is swapped for a fresh one: after a dictation once it is 10 minutes old, and
+// whenever the Mac wakes, unlocks or its screens change.
+function renewIsland(why, minAgeMs = 0) {
+  if (state !== 'idle' || !island || island.isDestroyed() || island.isVisible()) return;
+  if (Date.now() - islandBorn < minAgeMs) return;
+  const old = island;
+  islandQueue = [];
+  createIsland();
+  try { old.destroy(); } catch { /* already gone */ }
+  log(`island renewed (${why})`);
 }
 function toDashboard(channel, payload) {
   if (dashboard && !dashboard.isDestroyed()) dashboard.webContents.send(channel, payload);
@@ -168,6 +197,7 @@ function toggle() {
 
 function start() {
   const s = store.getSettings();
+  renewIsland('unused for an hour', 60 * 60 * 1000);
   showIsland();
   if (!s.groqKey) {
     toIsland('island:error', { message: 'Add your free Groq key in the dashboard', action: 'dashboard' });
@@ -619,7 +649,11 @@ function registerIpc() {
   ipcMain.on('island:interim', (_e, payload) => onInterim(payload));
   ipcMain.on('island:cancel', () => cancel());
   ipcMain.on('island:stop', () => stop());
-  ipcMain.on('island:idle', () => { if (state === 'idle' && island) island.hide(); });
+  ipcMain.on('island:idle', () => {
+    if (state !== 'idle' || !island) return;
+    island.hide();
+    setTimeout(() => renewIsland('after use', 10 * 60 * 1000), 1500);
+  });
   ipcMain.on('island:hover', (_e, over) => island && island.setIgnoreMouseEvents(!over, { forward: true }));
   ipcMain.on('island:mode', () => {
     const s = store.getSettings();
@@ -778,6 +812,17 @@ if (process.argv.includes('--selftest')) {
       if (!r.segmenter || r.sampleRate !== 16000 || !(r.worklet || r.scriptProcessor) || r.pieces < 1 || r.wavBytes < 1000) throw new Error(JSON.stringify(r));
       return `audio ${r.worklet ? 'AudioWorklet' : 'ScriptProcessor (fallback)'}, ${r.pieces} piece, wav ${r.wavBytes} bytes`;
     });
+    await check('island renews itself', true, async () => {
+      const before = island;
+      renewIsland('self-test');
+      if (island === before || !before.isDestroyed()) throw new Error('old island not replaced');
+      toIsland('island:mode', { mode: 'english' });           // sent while the new one still loads
+      await withTimeout(new Promise((r) => { const t = setInterval(() => { if (islandLoaded) { clearInterval(t); r(); } }, 50); }), 15000, 'new island load');
+      await new Promise((r) => setTimeout(r, 300));
+      const chip = await island.webContents.executeJavaScript(`document.querySelector('.mode, #mode, [data-mode]') ? (document.querySelector('.mode, #mode, [data-mode]').textContent) : document.body.innerText`);
+      if (!/English/.test(chip)) throw new Error('queued message lost: ' + chip.slice(0, 60));
+      return true;
+    });
     await check('island shows while Voizy is hidden', IS_MAC, async () => {
       if (!IS_MAC) return 'not a Mac';
       if (!macwin.available()) throw new Error('objc runtime not loaded');
@@ -859,6 +904,8 @@ if (process.argv.includes('--selftest')) {
     lockPermissions();
     registerIpc();
     createIsland();
+    for (const ev of ['resume', 'unlock-screen']) powerMonitor.on(ev, () => setTimeout(() => renewIsland(ev), 2000));
+    for (const ev of ['display-added', 'display-removed', 'display-metrics-changed']) screen.on(ev, () => setTimeout(() => renewIsland(ev), 1000));
     createTray();
     let s = store.getSettings();
     // Auto-stop became the default (13 Nov): switch it on once for existing users.
@@ -879,4 +926,4 @@ if (process.argv.includes('--selftest')) {
   app.on('will-quit', () => globalShortcut.unregisterAll());
 }
 
-module.exports = { toggle, createDashboard, windows: () => ({ island, dashboard }) };
+module.exports = { toggle, renewIsland: (why) => renewIsland(why), createDashboard, windows: () => ({ island, dashboard }) };
