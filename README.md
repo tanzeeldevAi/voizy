@@ -209,8 +209,12 @@ A small black pill drops down at the top of the screen while Voizy works. It nev
 
 <table>
 <tr>
-<td align="center"><img src="docs/images/island-listening.png" alt="Voizy island listening" width="100%"><br><sub>Listening, with a live wave and timer</sub></td>
-<td align="center"><img src="docs/images/island-writing.png" alt="Voizy island writing" width="100%"><br><sub>Writing the last words</sub></td>
+<td align="center" width="50%"><img src="docs/images/readme-island-listening.png" alt="Voizy island listening, typing as spoken" width="100%"><br><sub>Listening: a live wave, the timer and four buttons</sub></td>
+<td align="center" width="50%"><img src="docs/images/readme-island-english.png" alt="Voizy island with Urdu to English switched on" width="100%"><br><sub>Urdu bolo, English likho switched on</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/images/readme-island-writing.png" alt="Voizy island writing the last words" width="100%"><br><sub>Writing the last words</sub></td>
+<td align="center"><img src="docs/images/readme-island-done.png" alt="Voizy island done" width="100%"><br><sub>Done, the text is in your app</sub></td>
 </tr>
 </table>
 
