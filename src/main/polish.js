@@ -96,7 +96,10 @@ function systemPrompt(mode, vocabulary = []) {
     lines.push('LANGUAGE: Output natural English. Translate Urdu, Hindi or mixed speech into English. Keep names and technical words.');
   } else {
     lines.push('LANGUAGE: English stays English. Urdu or Hindi in any script is written in ROMAN URDU (Latin letters, like',
-      'WhatsApp: "main kal aa raha hoon"), never in Urdu or Hindi script. Keep English words in English. Numbers as digits.');
+      'WhatsApp: "main kal aa raha hoon"), never in Urdu or Hindi script. Numbers as digits.',
+      'ENGLISH WORDS: the speaker mixes English words into Urdu. Write each one as the correct English word, also when',
+      'it came in Urdu script or misspelled (سرچ کنسول = Search Console, ویب سائٹ = website, بیک لنکس = backlinks).',
+      'NEVER TRANSLATE: Urdu stays Urdu (in Roman letters) even when <before> is in English.');
   }
   if (vocab.length) lines.push('Spell these exactly: ' + vocab.join(', '));
   return lines.join('\n');
@@ -105,7 +108,8 @@ function systemPrompt(mode, vocabulary = []) {
 /** Tiny instruction for drafts: Urdu/Hindi script to Roman Urdu, nothing else. Fast and cheap. */
 function romanizePrompt() {
   return [
-    'Rewrite the text in Roman Urdu (Latin letters, like WhatsApp: "main kal aa raha hoon"). English words stay English.',
+    'Rewrite the text in Roman Urdu (Latin letters, like WhatsApp: "main kal aa raha hoon").',
+    'English words, also ones written in Urdu script (ویب سائٹ = website), become the correct English word.',
     'Do not translate, answer, add or drop anything. Output only the rewritten text.',
   ].join('\n');
 }
@@ -122,6 +126,15 @@ const ANSWERING = /^(sure|certainly|of course|here('| i)s|here are|as an ai|i'm 
  * Accept the model's output only if it still looks like the same dictation.
  * Returns the text to type and why, so a fallback is visible in the history.
  */
+// Small words every Urdu/Hindi sentence has, in script and in Roman Urdu: if
+// the speech had them and the clean-up's text has none, it was translated.
+const SCRIPT_GLUE = /(^|[\s،,.])(का|की|के|को|से|है|हैं|और|में|मैं|कर|करो|ये|यह|भी|नहीं|کا|کی|کے|کو|سے|ہے|ہیں|اور|میں|کر|کرو|یہ|بھی|نہیں)(?=$|[\s،,.۔?!])/gu;
+const ROMAN_GLUE = /\b(ka|ki|ke|ko|se|hai|hain|aur|mein|main|mai|me|kar|karo|karna|karein|kardo|ye|yeh|bhi|nahi|nahin|raha|rahi|rahe|hoon|hun|tha|thi|wala|wali|liye|ab|abhi|toh|to)\b/i;
+function translated(raw, out) {
+  const glue = (String(raw).match(SCRIPT_GLUE) || []).length;
+  return glue >= 2 && !ROMAN_GLUE.test(out);
+}
+
 function choose(raw, polished, mode) {
   const r = String(raw || '').trim();
   let p = String(polished || '').trim()
@@ -141,6 +154,9 @@ function choose(raw, polished, mode) {
   }
   if (mode !== 'english' && hasUrduOrHindiScript(p)) {
     return { text: p, used: 'polished', reason: 'still in Urdu script' };
+  }
+  if (mode !== 'english' && translated(r, p)) {
+    return { text: p, used: 'polished', reason: 'translated to English' };
   }
   return { text: p, used: 'polished', reason: '' };
 }

@@ -72,3 +72,12 @@ test('oddLanguage: misheard languages are flagged, the user\'s are not', () => {
   for (const l of ['Bengali', 'Turkish', 'portuguese', 'Norwegian Nynorsk']) assert.equal(oddLanguage(l), true, l);
   for (const l of ['English', 'urdu', 'Hindi', 'en', '', undefined]) assert.equal(oddLanguage(l), false, String(l));
 });
+
+test('choose: Urdu speech the clean-up translated to English is caught; Roman Urdu passes', () => {
+  const raw = 'Google Ads का कैम्पेइन आज लोंच करो और बज़त 500 दौल रखो.';
+  assert.strictEqual(p.choose(raw, 'Google Ads campaign launch today and set budget 500 dollars.', 'auto').reason, 'translated to English');
+  assert.strictEqual(p.choose(raw, 'Google Ads ka campaign aaj launch karo aur budget 500 dollar rakho.', 'auto').reason, '');
+  assert.strictEqual(p.choose('یہ ویب سائٹ کی سپیڈ ہے اور یہ سلو ہے', 'This is the website speed and it is slow.', 'auto').reason, 'translated to English');
+  // English mode is meant to translate.
+  assert.strictEqual(p.choose(raw, 'Launch the Google Ads campaign today with a 500 dollar budget.', 'english').reason, '');
+});

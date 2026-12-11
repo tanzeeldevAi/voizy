@@ -515,6 +515,7 @@ async function fromWhisper(sess, pc, p, h) {
         const pick = polish.choose(raw, out.text, s.mode);
         notes.push(`piece ${pc.seq} ${p.seconds.toFixed(1)}s ${model} used=${pick.used}${pick.reason ? ' reason=' + pick.reason : ''}`);
         if (polish.hasUrduOrHindiScript(pick.text)) continue;       // never type Urdu or Hindi script
+        if (pick.reason === 'translated to English') continue;      // as spoken means as spoken: next model
         text = pick.text;
         if (pick.used === 'polished') polished = true;
         done = true;
@@ -875,6 +876,7 @@ if (process.argv.includes('--selftest')) {
     const files = process.argv.slice(process.argv.indexOf('--replay') + 1).filter((f) => f.endsWith('.wav'));
     const sess = { settings: store.getSettings(), pieces: new Map(), pending: [], seconds: 0, used: 'raw', error: null, cancelled: false };
     for (let i = 0; i < files.length; i++) {
+      if (!fs.existsSync(files[i])) { process.stdout.write(JSON.stringify({ file: files[i], error: 'not found' }) + '\n'); continue; }
       const audio = fs.readFileSync(files[i]);
       let peak = 0;
       for (let j = 44; j + 1 < audio.length; j += 2) peak = Math.max(peak, Math.abs(audio.readInt16LE(j)) / 32768);
