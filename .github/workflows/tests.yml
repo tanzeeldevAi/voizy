@@ -21,6 +21,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: No API keys in the code
+        shell: bash
+        run: |
+          # Real Groq keys are gsk_ + 52 characters, Gemini keys AIza + 35; test values are short.
+          if git grep -nE "gsk_[A-Za-z0-9]{40,}|AIza[0-9A-Za-z_-]{35}|sk-[A-Za-z0-9_-]{32,}" -- . ; then
+            echo "An API key is in the code. Remove it and rotate the key."; exit 1
+          fi
       - name: Install
         run: npm ci --no-audit --no-fund
       - name: Unit tests
